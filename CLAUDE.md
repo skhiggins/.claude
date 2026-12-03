@@ -140,6 +140,16 @@ For an unnumbered display, use `\begin{equation*}...\end{equation*}`; for a numb
 ### Place footnotes at the end of a sentence
 Put the `\footnote{...}` call at the end of the sentence, immediately after the closing punctuation (`... cost.\footnote{...}`). Never attach a footnote to a word or phrase in the middle of a sentence. If the footnote is about one part of a long sentence, still place it at the end of that sentence, or split the sentence.
 
+### Put the footnote body on its own indented line(s)
+Never write a footnote inline as `text.\footnote{This.}`, even when the footnote is a single short sentence. Always end the line after the opening brace with a `%` (so that no space is inserted), and put the footnote body on the following line(s), each indented by two spaces:
+
+```latex
+I want.\footnote{%
+  This.}
+```
+
+Every line of the body is indented, including comment lines and tag lines (e.g., `%<*tag>`) inside it, so that it is visible where the footnote starts and ends. When adding lines to an existing footnote whose body is not indented, indent the added lines and the footnote's existing continuation lines as well. An unindented footnote body looks like main text, which makes it easy to close the footnote with a `}` in the wrong place. If a project's footnotes start with a fixed prefix (e.g., `\footnote{~%`), keep that prefix.
+
 ### SumatraPDF double-click (SyncTeX inverse search) fix
 If the user reports that double-clicking in SumatraPDF no longer jumps to the line in VS Code (in any project), read `C:\Users\skh2820\.claude\memory\sumatrapdf_synctex_fix.md` for the current setup and troubleshooting order. The setup is self-updating: `InverseSearchCmdLine` in `C:\Dropbox\Programs\SumatraPDF\SumatraPDF-settings.txt` runs `wscript.exe "C:\Dropbox\Programs\SumatraPDF\inverse_search.vbs" -r -g "%f:%l"`, a hidden-window wrapper around VS Code's self-updating `bin\code.cmd`, so VS Code updates renaming the versioned hash folder no longer break it. Remember Sumatra rewrites its settings file on exit (edit only while it is closed). Full history: `C:\Dropbox\FinancialInclusion\iZettle_fee\.claude\memory\setup_synctex_inverse_search.md` (Dropbox-synced, available on all machines).
 

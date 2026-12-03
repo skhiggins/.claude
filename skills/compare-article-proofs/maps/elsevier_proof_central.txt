@@ -1,0 +1,42 @@
+# Example markup map for the PROOF side: Elsevier proof tex ("neptune" class, exported from
+# Proof Central). Written from one Journal of Financial Economics proof (November 2026).
+# Copy it to the working folder as map_proof.txt and adapt it: other journals, and later
+# versions of the publisher's class, use other macros.
+#
+# One rule per line: PYTHON_REGEX ==> REPLACEMENT   ## note
+# The regex and the replacement are written exactly as Python's re.sub takes them.
+# Rules only express markup equivalences. Never add a rule that hides a difference in content
+# (words, numbers, punctuation, spacing, capitalization, dashes, digit grouping).
+
+# cross-references. The publisher macro prints the word and the number ("Table 1", "Fig. 2",
+# "Section 3.2"), so the word is restored here from the label prefix. ADAPT the prefixes
+# (f:, s:, ss:, sec:) to the labels of the paper being checked.
+\\tabref\{ ==> Table~\\ref{   ## prints "Table N"
+\\xref\{(f:[^{}]*)\} ==> Figure~\\ref{\1}   ## prints "Fig. N" for a figure label
+\\xref\{((?:s|ss|sec):[^{}]*)\} ==> Section~\\ref{\1}   ## prints "Section N" for a section label
+
+# symbols
+\\tmin\s* ==> -   ## publisher minus sign (this hides a plain hyphen left in a negative number: grep the proof tex for ' -\d')
+\\ttimes(?![A-Za-z]) ==> \\times   ## publisher times sign
+\\myehost\{ ==> \\url{   ## publisher URL macro
+
+# headings
+\\paragraph\* ==> \\paragraph   ## run-in heading, unnumbered either way
+
+# tables and figures
+\\(?:beginthead|endthead|rowhead|botline|nf|spara)(?![A-Za-z]) ==>    ## table/figure layout macros
+\\tabbr(?![A-Za-z]) ==>    ## line break inside a table cell
+\\tblbreak\{(?:[^{}]|\{[^{}]*\})*\} ==>    ## table page break (repeats the column spec)
+\\legend\{(.*?)\}\s*\\end\{table ==> \1 \\end{table   ## table-notes macro
+\\subfloat\[\{?([^\]{}]*)\}?\]\{\s*(?:\\xlabel\{[^{}]*\})?\s*\\includegraphics\{([^{}]*)\}\s*\} ==> \\caption{\1} \\includegraphics{\2}   ## subfigure markup
+\\nosubfloat\[[^\]]*\] ==>    ## subfigure counter reset
+\\def\\tblfont\{(?:[^{}]|\{[^{}]*\})*\}|\\let\\tblfont\\[A-Za-z]+ ==>    ## table font switch
+
+# reference list (used by compare_refs.py)
+\\rvtissn(?=[A-Z]) ==>    ## marker on journal-title words that may be abbreviated
+\\\? ==>    ## case-protection marker in titles
+
+# layout code
+\\xvadjust\[[^\]]*\] ==>    ## page-break hint
+\\beginTeX.*?\\endTeX ==>    ## layout code
+\\xalignsecondcol\[[^\]]*\] ==>    ## layout code
