@@ -61,7 +61,7 @@ Outlook is driven through COM (pywin32), so Outlook desktop must be running. Che
    python scripts/outlook_send.py new --to ADDRESS --subject "SUBJECT" --body-file BODY.txt
    ```
 
-   Options: `--cc ADDRESS ...` (forward, new), `--all` (reply to all), `--storeid ID` (when the message is outside the default store), and `--attach PATH ...` (reply, new; only for files the user approved by name; the script refuses other emails).
+   Options: `--cc ADDRESS ...` (forward, new), `--all` (reply to all), `--storeid ID` (when the message is outside the default store), and `--attach PATH ...` (reply, new; only for files the user approved by name; the script refuses other emails), `--bcc ADDRESS ...` (forward, new; `--to` may then be empty), and `--defer-until "YYYY-MM-DD HH:MM"` (forward, reply, new; this computer's local time). A deferred message waits in the Outbox until that time, Outlook must be running then for it to go out, and the Outbox check in step 6 shows it as one item until it leaves.
 4. **Check the dry-run output** against the request: the recipients are the people the user named and all resolved, the attachments are exactly the original message's own files (for a forward, unless the user asked to drop them) plus any files the user approved by name, and the body is the approved text. If anything differs, stop and tell the user.
 5. **Send.** Rerun the same command with `--send` added. Send each email once; if the command errors after printing `SENT`, do not rerun it.
 6. **Verify.** Run `python scripts/outlook_send.py verify --last 3` and confirm that the email is in Sent Items and the Outbox is empty.
