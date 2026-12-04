@@ -2,12 +2,19 @@
 
 Part of the /send-email skill. Only run this after the user typed /send-email
 in their own prompt; see SKILL.md. Without --send every subcommand is a dry
-run: the item is built in memory, described, and discarded.
+run: the item is built in memory, described, and discarded (for `draft`, the
+existing item is changed in memory, described, and closed without saving).
 
 Subcommands
   forward  Plain forward of one existing message (found by EntryID).
   reply    Reply (or --all for reply-all) to one existing message.
   new      New message.
+  drafts   Read-only: list the unsent items in Drafts and the Outbox with their
+           EntryIDs. Reads the folders as tables and does not open any item.
+  draft    Change one existing unsent item in Drafts or the Outbox (found by
+           EntryID) and, with --send, send that same item. --save keeps the
+           changes and leaves the item unsent. Opening an Outbox item cancels
+           its pending send, dry run included; see SKILL.md.
   verify   Read-only: show the Outbox count and the most recent Sent Items.
 
 Examples
@@ -15,6 +22,9 @@ Examples
   python outlook_send.py forward --entryid ID --to ADDR --send
   python outlook_send.py new --to ADDR --subject "..." --body-file body.txt
   python outlook_send.py new --cc ADDR --bcc ADDR ADDR --subject "..."       --body-file body.txt --defer-until "2026-01-15 08:00"
+  python outlook_send.py drafts
+  python outlook_send.py draft --entryid ID --replace "OLD TEXT" "NEW TEXT"
+  python outlook_send.py draft --entryid ID --body-file body.txt --send
   python outlook_send.py verify --last 3
 
 Recipients: --to, --cc and --bcc (forward, new). To may be empty when there is
@@ -33,6 +43,8 @@ import win32com.client
 
 OL_TO, OL_CC, OL_BCC = 1, 2, 3
 OL_DISCARD = 1
+OL_FOLDER_OUTBOX, OL_FOLDER_DRAFTS = 4, 16
+OL_FORMAT_HTML = 2
 EMAIL_EXTS = (".msg", ".eml", ".oft", ".pst", ".ost", ".mbox")
 
 
@@ -70,7 +82,7 @@ def parse_defer(s):
     return dt
 
 
-def describe(item, resolved, defer=None):
+def describe(item, resolved, defer=None, existing=False):
     print("SUBJECT:", item.Subject)
     for r in item.Recipients:
         kind = {OL_TO: "To", OL_CC: "Cc", OL_BCC: "Bcc"}.get(r.Type, "Other")
@@ -79,6 +91,9 @@ def describe(item, resolved, defer=None):
     if defer is not None:
         print("  deferred delivery requested for: {} (local time)".format(defer.strftime("%Y-%m-%d %H:%M")))
         print("  deferred delivery as stored by Outlook:", str(item.DeferredDeliveryTime)[:16])
+    elif existing:
+        print("  deferred delivery already stored on the item: {} (local time; a time in the "
+              "past or year 4501 means it sends immediately)".format(str(item.DeferredDeliveryTime)[:16]))
     else:
         print("  deferred delivery: none (sends immediately)")
     atts = [a.FileName or a.DisplayName for a in item.Attachments]
@@ -88,7 +103,7 @@ def describe(item, resolved, defer=None):
     print("  | " + body[:600].replace("\r\n", "\n").replace("\n", "\n  | "))
 
 
-def finish(item, resolved, send, defer=None):
+def finish(item, resolved, send, defer=None, existing=False, save=False):
     if defer is not None:
         # Outlook stores this property as local clock time. pywin32 shifts a naive
         # datetime to UTC when writing it, so label the local clock time as UTC to
@@ -96,11 +111,16 @@ def finish(item, resolved, send, defer=None):
         item.DeferredDeliveryTime = defer.replace(tzinfo=timezone.utc)
         stored = str(item.DeferredDeliveryTime)[:16]
         if stored != defer.strftime("%Y-%m-%d %H:%M"):
-            describe(item, resolved, defer)
+            describe(item, resolved, defer, existing)
             item.Close(OL_DISCARD)
             sys.exit("NOT SENT: Outlook stored the delivery time as {}, not {}.".format(
                 stored, defer.strftime("%Y-%m-%d %H:%M")))
-    describe(item, resolved, defer)
+    describe(item, resolved, defer, existing)
+    if save:
+        item.Save()
+        item.Close(OL_DISCARD)
+        print("SAVED: the changes were saved to the existing item, which was not sent.")
+        return
     if item.Recipients.Count == 0:
         item.Close(OL_DISCARD)
         sys.exit("NOT SENT: the message has no recipients.")
@@ -114,6 +134,9 @@ def finish(item, resolved, send, defer=None):
     else:
         item.Close(OL_DISCARD)
         print("DRY RUN: nothing was sent or saved.")
+        if existing:
+            print("  The existing item is unchanged. If it was waiting in the Outbox, opening it "
+                  "cancelled its pending send.")
 
 
 def add_attachments(item, paths):
@@ -123,6 +146,54 @@ def add_attachments(item, paths):
         if not os.path.isfile(p):
             sys.exit("Attachment not found: {}".format(p))
         item.Attachments.Add(os.path.abspath(p))
+
+
+def list_drafts(ns):
+    """List unsent items through Folder.GetTable, which does not open them."""
+    for label, fid in (("DRAFTS", OL_FOLDER_DRAFTS), ("OUTBOX", OL_FOLDER_OUTBOX)):
+        table = ns.GetDefaultFolder(fid).GetTable()
+        table.Columns.RemoveAll()
+        for col in ("EntryID", "Subject", "CreationTime", "LastModificationTime"):
+            table.Columns.Add(col)
+        print(label)
+        k = 0
+        while not table.EndOfTable:
+            v = table.GetNextRow().GetValues()
+            print("  created {} | modified {} | {}".format(str(v[2])[:16], str(v[3])[:16], v[1]))
+            print("    entryid: {}".format(v[0]))
+            k += 1
+        print("  items: {}".format(k))
+
+
+def get_draft(ns, entryid, storeid):
+    """Return an unsent item that sits in Drafts or the Outbox; refuse anything else."""
+    item = get_item(ns, entryid, storeid)
+    if item.Sent:
+        sys.exit("Refused: that item has already been sent; only unsent drafts may be changed.")
+    parent = item.Parent.EntryID
+    allowed = [ns.GetDefaultFolder(fid).EntryID for fid in (OL_FOLDER_DRAFTS, OL_FOLDER_OUTBOX)]
+    if parent not in allowed:
+        item.Close(OL_DISCARD)
+        sys.exit("Refused: that item is not in the Drafts folder or the Outbox.")
+    return item
+
+
+def replace_in_body(item, pairs):
+    """Replace each OLD with NEW; OLD must occur exactly once in the body."""
+    for old, new in pairs:
+        if item.BodyFormat == OL_FORMAT_HTML:
+            old_h, new_h = html.escape(old, quote=False), html.escape(new, quote=False)
+            n = item.HTMLBody.count(old_h)
+            if n == 1:
+                item.HTMLBody = item.HTMLBody.replace(old_h, new_h)
+        else:
+            n = item.Body.count(old)
+            if n == 1:
+                item.Body = item.Body.replace(old, new)
+        if n != 1:
+            item.Close(OL_DISCARD)
+            sys.exit("NOT CHANGED: the text {!r} occurs {} times in the body; it must occur "
+                     "exactly once.".format(old, n))
 
 
 def get_item(ns, entryid, storeid):
@@ -170,6 +241,20 @@ def main():
                    help="files the user approved by name; never other emails")
     n.add_argument("--send", action="store_true")
 
+    sub.add_parser("drafts")
+
+    d = sub.add_parser("draft")
+    d.add_argument("--entryid", required=True)
+    d.add_argument("--storeid", default=None)
+    d.add_argument("--replace", nargs=2, action="append", default=[], metavar=("OLD", "NEW"),
+                   help="replace text in the body; OLD must occur exactly once; repeatable")
+    d.add_argument("--body-file", default=None,
+                   help="text approved by the user that replaces the whole body")
+    d.add_argument("--defer-until", default=None, help='"YYYY-MM-DD HH:MM", local time')
+    d.add_argument("--save", action="store_true",
+                   help="save the changes to the existing item and leave it unsent")
+    d.add_argument("--send", action="store_true")
+
     v = sub.add_parser("verify")
     v.add_argument("--last", type=int, default=3)
 
@@ -192,7 +277,24 @@ def main():
             it, k = items.GetNext(), k + 1
         return
 
+    if args.cmd == "drafts":
+        list_drafts(ns)
+        return
+
     defer = parse_defer(args.defer_until)
+
+    if args.cmd == "draft":
+        if args.save and args.send:
+            sys.exit("Use --save or --send, not both.")
+        if args.replace and args.body_file:
+            sys.exit("Use --replace or --body-file, not both.")
+        item = get_draft(ns, args.entryid, args.storeid)
+        if args.body_file:
+            item.Body = read_text(args.body_file)
+        replace_in_body(item, args.replace)
+        resolved = item.Recipients.ResolveAll() if item.Recipients.Count else False
+        finish(item, resolved, args.send, defer, existing=True, save=args.save)
+        return
 
     if args.cmd == "forward":
         src = get_item(ns, args.entryid, args.storeid)
