@@ -46,9 +46,13 @@ Then ask the user to confirm which copy is most recent, using AskUserQuestion wi
 
 For each confirmed skill, copy the newer skill directory over the older location so the two are identical (e.g., `Copy-Item -Recurse -Force <newer>\* <older>\`). If the older copy contains files that do not exist in the newer copy, do not silently delete them — tell the user which files would be removed and confirm before deleting.
 
-## Step 5b — Copy one-location skills to the other location
+## Step 5b — One-location skills
 
-Skills that exist in only one of the two locations should end up in both. List them (noting which location each currently lives in), then confirm with the user in a single AskUserQuestion (multi-select over the skills — one decision), in case a skill is deliberately kept in one place. Copy each confirmed skill directory to the missing location, preserving modification times (e.g., `Copy-Item -Recurse`, or `cp -rp` in bash), so future timestamp comparisons in Step 3 remain meaningful.
+Do not assume a one-location skill needs copying; the location is usually deliberate (ruled by the user 2026-12-17):
+
+- **User-only skills tracked by the `~/.claude` git repo** stay user-level: the repo is their cross-machine channel, and duplicating them into projects only creates reconciliation work. Check with `git -C ~/.claude ls-files skills/<name>`. Copy one into a project only when the user asks or the skill is specific to that project.
+- **User-only skills ignored by `skills/.gitignore`** (as of 2026-12-17: the referee-workflow skills assess-report, assess-revision, check-letter, draft-comments, draft-summary, plus travel-guide) are deliberately kept out of the public repo. They have no git sync, so they exist only on this machine unless copied into a Dropbox-synced project (as travel-guide is). List them and ask the user whether any should be copied into the current project for cross-machine travel, noting that a shared project folder exposes them to coauthors. Never edit `skills/.gitignore` itself.
+- **Project-only skills** should generally also exist at user level so other projects can use them: offer to copy each one, preserving modification times (`Copy-Item -Recurse`, or `cp -rp`). A project-specific skill (hard-coded paths, coauthor fingerprints) is better rewritten as a generic user-level version than copied as is — confirm with the user which treatment each gets.
 
 ## Step 6 — Report
 
