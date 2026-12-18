@@ -64,6 +64,9 @@ For example, do not use "sharper" or "sharpest" in responses or in text I am wri
 ### Never use "gradient" except in its strict technical sense
 Do not use "gradient" as a loose synonym for a pattern of differences, a dose-response relationship, or a variable rising with another ("the offer-value gradient", "a gradient in take-up", "the socioeconomic gradient"). State the relationship literally instead: "take-up rises with the offer's value", "the difference in take-up between high- and low-value offers". The word is allowed only where it is the technical term that must be used (the gradient of a function, gradient descent and other optimization algorithms, a color gradient in a figure's specification). This applies to my responses and to any text I write in a document (banned 2026-12-18 after I wrote "the offer-value gradient argument").
 
+### Never use a literal "~" in replies
+Do not use the tilde character in reply prose (e.g., "~L1780", "~15pt", "~30 minutes"): when two tildes appear in a message, markdown renders the text between them as strikethrough. Write "about", "roughly", or just the value instead ("about 15pt", "L1780"). Tildes inside inline code or fenced code blocks are fine (markdown does not parse there, and LaTeX snippets need them).
+
 ### Hard-wrap code blocks in responses
 Fenced code blocks in the VSCode extension do not soft-wrap, so hard-wrap the lines inside them at a readable width (~80-90 characters). For LaTeX prose this is copy-safe: a single newline within a paragraph is an ordinary space to LaTeX. Do not introduce breaks that change meaning: no break right after a `%`, none inside a macro name, and no blank lines within what should be one paragraph. Leave lines unwrapped when a break would alter content (table rows where alignment matters; shell commands, unless wrapped with explicit continuation characters). For short snippets, prefer inline code, which wraps naturally.
 
