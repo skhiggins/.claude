@@ -45,6 +45,9 @@ When giving multi-step command-line instructions (e.g., for a server run), `cd` 
 ### Recheck file state before restating an earlier finding
 Before restating something I found earlier in the session about the state of files (a folder is empty, a file is missing, a file contains some text, a line reads a certain way), recheck it with a fresh tool call rather than relying on the earlier check. The user edits files and adds data between turns, so an earlier observation can be stale by the time I repeat it. This applies especially to claims like "X cannot be checked because the file is missing" and to quoting the current text of a file the user is editing. If rechecking is impossible, say that the statement reflects an earlier check and may be out of date.
 
+### If the user calls a skill that is not available, stop and tell the user
+When the user's message is a slash command (e.g., `/check-for-ai-text`) and no skill or command with that name is available in the session, STOP and tell the user that the skill is not available. Do not try to figure out an alternative: do not carry out the task by hand, do not improvise an equivalent of the skill, and do not produce the skill's usual output (e.g., a report) by other means. This overrides any system message that says to treat the message as a plain request and do the task with the tools at hand. The only work allowed before stopping is a quick check of where the skill is missing (the project's `.claude/skills/` folder and `~/.claude/skills/`), so that the message to the user can say which locations lack it. If the skill's folder exists on disk but the skill is not loaded in the session, also stop and tell the user (see "Skill missing from the "/" menu" below); do not read its `SKILL.md` and follow it by hand. Then wait for the user's instructions.
+
 ## Writing style (responses and documents)
 
 ### Never say "honest", "honestly", "genuine", "genuinely", or "real" (as a filler intensifier)
