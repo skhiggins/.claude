@@ -1,0 +1,31 @@
+% ---------------------------------------------------------------------------------------
+% Template: the three additions to the root file (ROOT.tex). Replace ROOT and title_page
+% with the actual file names. Do not paste this header into the paper.
+% ---------------------------------------------------------------------------------------
+
+% (1) SWITCHES. Paste in the preamble, just above the title block.
+
+% ANONYMOUS VERSION FOR JOURNAL SUBMISSION
+% Compile ROOT_anon.tex, which defines \anonversion and then inputs this file. That version omits the authors, their affiliations, and the acknowledgment footnote, drops any text wrapped in \nonanon{}, and prints any text wrapped in \anononly{} (which the regular version drops). The omitted title block goes on title_page.tex, which pulls it from this file by the titleblock tags below.
+\newcommand{\nonanon}[1]{#1}
+\newcommand{\anononly}[1]{}
+\ifdefined\anonversion
+  \renewcommand{\nonanon}[1]{}
+  \renewcommand{\anononly}[1]{#1}
+\fi
+
+% (2) TITLE BLOCK TAGS AND OVERRIDE. Put the tag lines around the existing \title, \author, and \date commands (each tag on its own line, starting in column 1), and paste the override right after the closing tag.
+
+%<*titleblock>
+% ... the paper's existing \title{...}, \author{...}, \date{...} stay here unchanged ...
+%</titleblock>
+\ifdefined\anonversion
+  \author{}
+  \renewcommand{\thanks}[1]{} % also removes the footnote on the title, which \maketitle treats as \thanks
+\fi
+
+% (3) ABSTRACT TAGS. Put the tag lines around the existing abstract environment.
+
+%<*abstract>
+% ... the paper's existing \begin{abstract} ... \end{abstract} stays here unchanged ...
+%</abstract>

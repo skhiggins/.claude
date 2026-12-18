@@ -1,0 +1,41 @@
+% Title page for journal submission: title, authors, affiliations, contact information, and the acknowledgment footnote, which the anonymous version (ROOT_anon.tex) omits, followed by the abstract.
+% The title block and the abstract are pulled from ROOT.tex by its titleblock and abstract tags, so edit the title, authors, acknowledgments, and abstract there.
+
+% >>> COPY FROM THE ROOT FILE'S PREAMBLE, in the same order as there:
+% >>>   the \documentclass line with its options;
+% >>>   the encoding and font packages (inputenc, fontenc, and the font packages);
+% >>>   geometry, setspace, footmisc, and xcolor with the options used in the root file;
+% >>>   url/xurl and hyperref, with the root file's \hypersetup and \urlstyle;
+% >>>   every macro or package that the title block or the abstract uses.
+% >>> Leave out everything else (bibliography, floats, theorem environments, and so on).
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{hyperref}
+% <<< END OF THE PART COPIED FROM THE ROOT FILE
+
+\usepackage{catchfilebetweentags}
+
+% \ExecuteMetaData drops line ends, which removes the space between sentences when each sentence is on its own line (as in an abstract). This variant keeps line ends as spaces, which is how TeX reads the root file itself.
+\makeatletter
+\newrobustcmd*\ExecuteMetaDataKeepLines[2][\jobname]{%
+   \CatchFileBetweenTags\CatchFBT@tok{#1}{#2}[\endlinechar=13 ]%
+   \global\expandafter\CatchFBT@tok\expandafter{\expandafter}\the\CatchFBT@tok
+}
+\makeatother
+
+\ExecuteMetaDataKeepLines[ROOT.tex]{titleblock}
+
+\begin{document}
+
+% >>> Reproduce what the root file puts around \maketitle (for example \begin{singlespace} or \let\footnoterule\relax), so that the title page looks like the paper's first page.
+\maketitle
+
+\ExecuteMetaDataKeepLines[ROOT.tex]{abstract}
+
+\thispagestyle{empty}
+\clearpage
+
+\end{document}

@@ -5,7 +5,12 @@ description: Shrink an exhibit (table or figure) until the exhibit and its full 
 
 # Make an exhibit fit on one page with its note
 
-A table or figure can be taller than the space its note needs, so the note spills onto the next page. The fix is to scale the exhibit down — reduce the `max width` of the `\adjustbox` wrapping the table, or the `width` of the `\includegraphics` — until the float and its complete note render on the same PDF page. Scaling the width scales the height proportionally, so a width reduction frees vertical space.
+A table or figure can be taller than the space its note needs, so the note spills onto the next page. Two fixes, in this order:
+
+1. **If the exhibit does not start at the top of its page** (prose above it shares the page), add a `\clearpage` before the exhibit block (before its `\singlespacing` line if it has one) so it starts on its own page, and re-check. Do not shrink an exhibit to fit beside preceding prose (ruled by the user 2026-12-17).
+2. **If it still spills on a page of its own**, scale the exhibit down — reduce the `max width` of the `\adjustbox` wrapping the table, or the `width` of the `\includegraphics` — until the float and its complete note render on the same PDF page. Scaling the width scales the height proportionally, so a width reduction frees vertical space.
+
+To tell whether the exhibit starts its own page, check whether any body text precedes the caption on the caption's PDF page (ignore the running header and page number).
 
 ## Target and scope
 

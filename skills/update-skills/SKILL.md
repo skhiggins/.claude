@@ -12,6 +12,10 @@ The user keeps user-created skills in two places on purpose:
 
 Edits sometimes land in only one copy. This skill reconciles them.
 
+## Step 0 — Pull the user-level repo first
+
+`~/.claude` is a git repository (remote: github.com/skhiggins/.claude), and skill edits pushed from another machine reach this one only through git. Before any comparison, run `git -C ~/.claude fetch` and `git -C ~/.claude status -uno`. If the branch is behind and can fast-forward, pull; if it has diverged or the pull would touch locally modified skill files, stop and tell the user before comparing. Skipping this check risks treating a stale local copy as "newer" and propagating it over the project copy (flagged by the user 2026-12-17). The project-level copies have no git remote of their own — they travel via Dropbox — and a machine with unpushed or unsynced edits stays invisible to every check here; note that caveat in the report. At the end of the run, remind the user that the changes under `~/.claude/skills` are uncommitted until they commit and push.
+
 ## Step 1 — Enumerate and match
 
 List skill directories (those containing a `SKILL.md`) under both locations. Match by directory name. Skills present in only one location are handled in Step 5b.
