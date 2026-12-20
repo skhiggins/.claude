@@ -25,6 +25,7 @@ Examples
   python outlook_send.py drafts
   python outlook_send.py draft --entryid ID --replace "OLD TEXT" "NEW TEXT"
   python outlook_send.py draft --entryid ID --body-file body.txt --send
+  python outlook_send.py draft --entryid ID --attach FILE.pdf --send
   python outlook_send.py verify --last 3
 
 Recipients: --to, --cc and --bcc (forward, new). To may be empty when there is
@@ -250,6 +251,9 @@ def main():
                    help="replace text in the body; OLD must occur exactly once; repeatable")
     d.add_argument("--body-file", default=None,
                    help="text approved by the user that replaces the whole body")
+    d.add_argument("--attach", nargs="*", default=[],
+                   help="files the user approved by name, added to the existing item; "
+                        "never other emails")
     d.add_argument("--defer-until", default=None, help='"YYYY-MM-DD HH:MM", local time')
     d.add_argument("--save", action="store_true",
                    help="save the changes to the existing item and leave it unsent")
@@ -292,6 +296,7 @@ def main():
         if args.body_file:
             item.Body = read_text(args.body_file)
         replace_in_body(item, args.replace)
+        add_attachments(item, args.attach)
         resolved = item.Recipients.ResolveAll() if item.Recipients.Count else False
         finish(item, resolved, args.send, defer, existing=True, save=args.save)
         return
