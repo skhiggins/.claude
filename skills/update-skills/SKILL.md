@@ -54,6 +54,10 @@ Do not assume a one-location skill needs copying; the location is usually delibe
 - **User-only skills ignored by `skills/.gitignore`** (as of 2026-12-17: the referee-workflow skills assess-report, assess-revision, check-letter, draft-comments, draft-summary, plus travel-guide) are deliberately kept out of the public repo. They have no git sync, so they exist only on this machine unless copied into a Dropbox-synced project (as travel-guide is). List them and ask the user whether any should be copied into the current project for cross-machine travel, noting that a shared project folder exposes them to coauthors. Never edit `skills/.gitignore` itself.
 - **Project-only skills** should generally also exist at user level so other projects can use them: offer to copy each one, preserving modification times (`Copy-Item -Recurse`, or `cp -rp`). A project-specific skill (hard-coded paths, coauthor fingerprints) is better rewritten as a generic user-level version than copied as is — confirm with the user which treatment each gets.
 
+## Step 5c — Refresh generated Codex skill stubs
+
+If the project has `.agents/refresh-skills.ps1` (projects used with OpenAI Codex keep generated stubs in `.agents/skills/` that redirect Codex to the originals in `.claude/skills/`), run it with PowerShell at the end of any run that added or renamed a skill in the project's `.claude/skills` or changed a SKILL.md's frontmatter (`name` or `description`): `powershell -File <project>/.agents/refresh-skills.ps1`. It regenerates only its own marked stubs and throws if a SKILL.md lacks a matching `name:` or a single-line `description:` — report such an error rather than editing the stub by hand. Entries in `.agents/skills/` without the generated marker are Codex-only skills: leave them alone and do not treat them as out-of-sync copies.
+
 ## Step 6 — Report
 
-Summarize: which skills were in sync, which were updated and in which direction, and which were copied to the other location (plus any the user chose to keep in one place).
+Summarize: which skills were in sync, which were updated and in which direction, and which were copied to the other location (plus any the user chose to keep in one place), and whether the Codex stub refresh (Step 5c) ran.
